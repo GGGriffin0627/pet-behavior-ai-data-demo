@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>宠物行为视频标注工作台</title>
+  <style>
+    :root { font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; color: #152923; background: #f4f7f3; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { background: #123b31; color: white; padding: 22px max(24px, calc((100vw - 1380px)/2)); }
+    header h1 { margin: 0 0 6px; font-size: 25px; letter-spacing: .02em; }
+    header p { margin: 0; color: #cbe2d4; font-size: 14px; }
+    main { max-width: 1380px; margin: 22px auto; padding: 0 22px; display: grid; grid-template-columns: 285px minmax(0, 1fr) 290px; gap: 18px; align-items: start; }
+    .panel { background: white; border: 1px solid #e0e8e0; border-radius: 14px; box-shadow: 0 5px 18px #173f2910; overflow: hidden; }
+    .panel-body { padding: 18px; }
+    h2 { margin: 0 0 15px; font-size: 17px; }
+    h3 { margin: 16px 0 8px; font-size: 14px; }
+    .muted { color: #667b70; font-size: 13px; line-height: 1.5; }
+    .count { font-size: 26px; font-weight: 700; color: #166450; }
+    .clip-list { max-height: calc(100vh - 255px); overflow: auto; border-top: 1px solid #e8eee8; }
+    .clip { width: 100%; display: flex; justify-content: space-between; gap: 8px; padding: 11px 15px; background: none; border: 0; border-bottom: 1px solid #eef2ee; text-align: left; cursor: pointer; font: inherit; color: #18342a; }
+    .clip:hover, .clip.active { background: #eaf5ee; }
+    .clip small { color: #71877a; }
+    .badge { white-space: nowrap; border-radius: 50px; background: #edf1ec; color: #667b70; padding: 3px 8px; font-size: 11px; height: fit-content; }
+    .badge.done { background: #dcefe4; color: #126745; }
+    .badge.uncertain { background: #fff0d7; color: #956014; }
+    video { display: block; width: 100%; max-height: 440px; background: #111; }
+    .video-meta { padding: 13px 18px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e8eee8; gap: 8px; }
+    .video-meta strong { font-size: 16px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+    label { display: block; font-size: 13px; font-weight: 650; margin-bottom: 6px; }
+    input[type="text"], textarea, select { width: 100%; border: 1px solid #cddbd0; border-radius: 8px; padding: 9px 10px; font: inherit; font-size: 14px; color: #17372b; background: #fff; }
+    textarea { min-height: 72px; resize: vertical; }
+    input:focus, textarea:focus, select:focus { outline: 2px solid #7ebd9d; border-color: #45946a; }
+    .field { margin-bottom: 15px; }
+    .checks { display: flex; gap: 18px; flex-wrap: wrap; }
+    .checks label { font-weight: 500; margin: 0; }
+    .actions { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; }
+    button.primary, button.secondary { border: 0; border-radius: 8px; padding: 10px 14px; cursor: pointer; font: inherit; font-weight: 650; }
+    button.primary { background: #16734f; color: white; }
+    button.primary:hover { background: #0e5b3c; }
+    button.secondary { background: #e7efe8; color: #1d5f42; }
+    button:disabled { opacity: .5; cursor: default; }
+    #message { min-height: 20px; font-size: 13px; color: #176246; }
+    #message.error { color: #b23d34; }
+    .metric { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #edf1ed; font-size: 13px; }
+    .metric strong { color: #173e2d; }
+    .issue { font-size: 12px; line-height: 1.4; padding: 8px 0; border-bottom: 1px solid #edf1ed; }
+    .issue.error { color: #ad4035; }
+    .issue.warning { color: #896014; }
+    .notice { padding: 10px 12px; background: #f2f6f1; border-radius: 8px; font-size: 12px; line-height: 1.5; color: #52695a; }
+    @media (max-width: 1100px) { main { grid-template-columns: 240px minmax(0,1fr); } #qa-panel { grid-column: 1 / -1; } .clip-list { max-height: 500px; } }
+    @media (max-width: 700px) { main { grid-template-columns: 1fr; } #qa-panel { grid-column: auto; } .clip-list { max-height: 230px; } .form-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>宠物行为视频标注工作台</h1>
+    <p>观察短视频 → 独立标注 → 自动质检 → 汇总待复核样本</p>
+  </header>
+  <main>
+    <section class="panel">
+      <div class="panel-body">
+        <h2>待标注片段</h2>
+        <div><span class="count" id="progress">0 / 0</span><div class="muted">当前标注者已完成</div></div>
+        <div class="field" style="margin:16px 0 0">
+          <label for="reviewer">标注者 ID</label>
+          <input id="reviewer" type="text" value="reviewer_1" maxlength="30">
+        </div>
+      </div>
+      <div class="clip-list" id="clip-list"></div>
+    </section>
+    <section class="panel">
+      <div class="video-meta"><strong id="clip-title">正在加载…</strong><span class="muted" id="clip-meta"></span></div>
+      <video id="video" controls preload="metadata"></video>
+      <form class="panel-body" id="annotation-form">
+        <div class="form-grid">
+          <div class="field">
+            <label for="label">主要行为 *</label>
+            <select id="label" required>
+              <option value="">请选择</option>
+              <option value="walking_run">行走 / 跑动</option>
+              <option value="sitting">坐姿</option>
+              <option value="lying_sleeping">趴卧 / 睡眠</option>
+              <option value="eating_drinking">进食 / 饮水</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="lighting">光照 *</label>
+            <select id="lighting" required>
+              <option value="normal">正常</option><option value="dim">偏暗 / 夜间</option><option value="unknown">无法判断</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="description">动作文字描述 *</label>
+          <textarea id="description" required maxlength="300" placeholder="例如：狗低头靠近食盆，持续出现进食动作；后半段身体被桌脚部分遮挡。"></textarea>
+        </div>
+        <div class="field checks">
+          <label><input type="checkbox" id="occluded"> 主体被遮挡</label>
+          <label><input type="checkbox" id="multiple-dogs"> 出现多只狗</label>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="status">确定程度 *</label>
+            <select id="status"><option value="labeled">确定</option><option value="uncertain">待复核</option></select>
+          </div>
+          <div class="field">
+            <label for="notes">补充备注</label>
+            <input id="notes" type="text" maxlength="500" placeholder="可记录边界不清或画质问题">
+          </div>
+        </div>
+        <div class="actions">
+          <button class="primary" type="submit">保存标注</button>
+          <button class="secondary" type="button" id="next">下一段</button>
+          <span id="message" role="status"></span>
+        </div>
+      </form>
+    </section>
+    <aside class="panel" id="qa-panel">
+      <div class="panel-body">
+        <h2>质检看板</h2>
+        <div id="metrics" class="muted">正在检查…</div>
+        <h3>待处理问题</h3>
+        <div id="issues" class="muted"></div>
+        <p class="notice">原数据集标签仅用于保存后复核；此页不会预填人工标签。标注者之间有分歧时，应回看视频并记录裁决。</p>
+      </div>
+    </aside>
+  </main>
+  <script>
+    const names = {walking_run:'行走 / 跑动', sitting:'坐姿', lying_sleeping:'趴卧 / 睡眠', eating_drinking:'进食 / 饮水'};
+    let clips = [], annotations = [], selected = 0;
+    const $ = id => document.getElementById(id);
+    const reviewer = () => $('reviewer').value.trim();
+    const own = id => annotations.find(a => a.clip_id === id && a.reviewer === reviewer());
+    const text = (node, value) => { node.textContent = value; return node; };
+    async function getJson(path) {
+      const response = await fetch(path);
+      if (!response.ok) throw new Error('读取失败：' + response.status);
+      return response.json();
+    }
+    function renderList() {
+      const list = $('clip-list');
+      list.replaceChildren();
+      clips.forEach((clip, index) => {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'clip' + (selected === index ? ' active' : '');
+        const left = document.createElement('span');
+        text(left, clip.clip_id);
+        const small = document.createElement('small');
+        text(small, ' · ' + Number(clip.duration_sec).toFixed(1) + 's');
+        left.appendChild(small);
+        const badge = document.createElement('span');
+        const a = own(clip.clip_id);
+        badge.className = 'badge' + (a ? (a.status === 'uncertain' ? ' uncertain' : ' done') : '');
+        text(badge, a ? (a.status === 'uncertain' ? '待复核' : '已标注') : '未标注');
+        row.append(left, badge);
+        row.addEventListener('click', () => selectClip(index));
+        list.appendChild(row);
+      });
+      text($('progress'), annotations.filter(a => a.reviewer === reviewer()).length + ' / ' + clips.length);
+    }
+    function selectClip(index) {
+      if (!clips.length) return;
+      selected = index;
+      const clip = clips[index], a = own(clip.clip_id);
+      text($('clip-title'), clip.clip_id);
+      text($('clip-meta'), '来源视频 ' + clip.source_video_id);
+      $('video').src = clip.video_url;
+      $('label').value = a?.label || '';
+      $('description').value = a?.description || '';
+      $('lighting').value = a?.lighting || 'normal';
+      $('occluded').checked = a?.occluded === '1';
+      $('multiple-dogs').checked = a?.multiple_dogs === '1';
+      $('status').value = a?.status || 'labeled';
+      $('notes').value = a?.notes || '';
+      text($('message'), '');
+      $('message').className = '';
+      renderList();
+    }
+    function metric(label, value) {
+      const row = document.createElement('div'); row.className = 'metric';
+      row.append(text(document.createElement('span'), label), text(document.createElement('strong'), String(value)));
+      return row;
+    }
+    async function refreshAudit() {
+      const qa = await getJson('/api/audit');
+      const c = qa.counts, r = qa.review;
+      $('metrics').replaceChildren(
+        metric('视频就绪', c.videos_present + ' / ' + c.clips),
+        metric('已有人工标注', c.clips_annotated + ' / ' + c.clips),
+        metric('待复核标注', c.uncertain_annotations),
+        metric('双人复核片段', r.double_labeled_clips),
+        metric('双人一致率', r.reviewer_agreement === null ? '暂无' : Math.round(r.reviewer_agreement * 100) + '%'),
+        metric('与来源标签不一致', r.source_label_mismatches.length)
+      );
+      const issues = $('issues'); issues.replaceChildren();
+      const all = [...qa.issues];
+      r.reviewer_conflicts.forEach(id => all.push({severity:'warning', clip_id:id, message:'两位标注者标签不一致'}));
+      r.source_label_mismatches.forEach(id => all.push({severity:'warning', clip_id:id, message:'人工标签与来源标签不一致，需复核'}));
+      if (!all.length) { text(issues, '当前没有自动检查发现的问题。'); return; }
+      all.slice(0, 12).forEach(item => {
+        const div = document.createElement('div'); div.className = 'issue ' + item.severity;
+        text(div, (item.clip_id ? item.clip_id + '：' : '') + item.message);
+        issues.appendChild(div);
+      });
+      if (all.length > 12) issues.append(text(document.createElement('div'), '还有 ' + (all.length - 12) + ' 项未显示'));
+    }
+    async function refresh() {
+      [clips, annotations] = await Promise.all([getJson('/api/clips'), getJson('/api/annotations')]);
+      selectClip(Math.min(selected, clips.length - 1));
+      await refreshAudit();
+    }
+    $('annotation-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!clips.length) return;
+      const payload = {
+        clip_id: clips[selected].clip_id, reviewer: reviewer(), label: $('label').value,
+        description: $('description').value.trim(), lighting: $('lighting').value,
+        occluded: $('occluded').checked, multiple_dogs: $('multiple-dogs').checked,
+        status: $('status').value, notes: $('notes').value.trim()
+      };
+      try {
+        const response = await fetch('/api/annotations', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || '保存失败');
+        annotations = await getJson('/api/annotations');
+        renderList(); await refreshAudit();
+        $('message').className = ''; text($('message'), '已保存');
+      } catch (error) { $('message').className = 'error'; text($('message'), error.message); }
+    });
+    $('next').addEventListener('click', () => selectClip((selected + 1) % clips.length));
+    $('reviewer').addEventListener('change', () => {
+      localStorage.setItem('pet_reviewer', reviewer());
+      selectClip(selected);
+    });
+    $('reviewer').value = localStorage.getItem('pet_reviewer') || 'reviewer_1';
+    refresh().catch(error => { text($('clip-title'), '加载失败'); text($('metrics'), error.message); });
+  </script>
+</body>
+</html>
