@@ -1,0 +1,34 @@
+{
+  "counts": {
+    "clips": 20,
+    "videos_present": 20,
+    "annotations": 20,
+    "clips_annotated": 20,
+    "source_label_distribution": {
+      "walking_run": 5,
+      "sitting": 5,
+      "lying_sleeping": 5,
+      "eating_drinking": 5
+    },
+    "manual_label_distribution": {
+      "walking_run": 6,
+      "eating_drinking": 4,
+      "lying_sleeping": 6,
+      "sitting": 4
+    },
+    "uncertain_annotations": 2,
+    "dim_annotations": 1,
+    "occluded_annotations": 1,
+    "multiple_dogs_annotations": 1
+  },
+  "review": {
+    "double_labeled_clips": 0,
+    "reviewer_agreement": null,
+    "reviewer_conflicts": [],
+    "source_label_mismatches": [
+      "d021_v19_c001",
+      "d066_v65_c004"
+    ]
+  },
+  "issues": []
+}

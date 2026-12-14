@@ -1,0 +1,77 @@
+{
+  "evaluated": 18,
+  "accuracy": 0.389,
+  "skipped": {
+    "uncertain_review": 2
+  },
+  "by_label": {
+    "walking_run": {
+      "support": 4,
+      "precision": 0.5,
+      "recall": 0.75
+    },
+    "sitting": {
+      "support": 4,
+      "precision": 0.667,
+      "recall": 0.5
+    },
+    "lying_sleeping": {
+      "support": 6,
+      "precision": 0.333,
+      "recall": 0.333
+    },
+    "eating_drinking": {
+      "support": 4,
+      "precision": 0.0,
+      "recall": 0.0
+    }
+  },
+  "confusion_matrix": {
+    "walking_run": {
+      "walking_run": 3,
+      "sitting": 0,
+      "lying_sleeping": 0,
+      "eating_drinking": 1
+    },
+    "sitting": {
+      "walking_run": 1,
+      "sitting": 2,
+      "lying_sleeping": 1,
+      "eating_drinking": 0
+    },
+    "lying_sleeping": {
+      "walking_run": 1,
+      "sitting": 1,
+      "lying_sleeping": 2,
+      "eating_drinking": 2
+    },
+    "eating_drinking": {
+      "walking_run": 1,
+      "sitting": 0,
+      "lying_sleeping": 3,
+      "eating_drinking": 0
+    }
+  },
+  "dim": {
+    "count": 1,
+    "accuracy": 0.0
+  },
+  "occluded": {
+    "count": 1,
+    "accuracy": 0.0
+  },
+  "incorrect_clip_ids": [
+    "d012_v09_c007",
+    "d017_v15_c001",
+    "d011_v08_c002",
+    "d013_v11_c006",
+    "d022_v20_c001",
+    "d023_v22_c002",
+    "d016_v14_c001",
+    "d029_v28_c002",
+    "d021_v19_c001",
+    "d025_v24_c001",
+    "d004_v04_c001"
+  ],
+  "reference_note": "仅采用至少 1 位标注者、状态为确定、标签无分歧且目标犬明确的人工标签；未使用来源标签作为测试真值。单人结果仅供初步排错，不作为正式模型准确率。"
+}
